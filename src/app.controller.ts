@@ -7,13 +7,6 @@ export class AppController {
 
   @Get('/')
   main() {
-    return {
-      appName: 'Vehicle control api',
-    };
-  }
-
-  @Get('health')
-  health() {
-    return this.appService.health();
+    return this.appService.main();
   }
 }

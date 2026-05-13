@@ -32,7 +32,7 @@
 ## Codebase wiring you should not guess
 - Entry point: `src/main.ts`.
 - Root module: `src/app.module.ts`.
-- Prisma module/service currently live at `src/db/prisma/*` and are imported from `AppModule`.
+- Prisma module/service live at `src/database/prisma/*` and are imported from `AppModule`.
 - Path alias `@/*` maps to `src/*` (see `tsconfig.json`).
 
 ## Tooling behavior that affects edits

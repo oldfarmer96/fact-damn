@@ -3,7 +3,7 @@ import * as Joi from 'joi';
 export const envSchema = Joi.object({
   DATABASE_URL: Joi.string().required(),
   PORT: Joi.number().port().default(6000),
-  NODE_ENV: Joi.string().valid('dev', 'prod').default('dev'),
+  NODE_ENV: Joi.string().valid('dev', 'prod', 'test').default('dev'),
   API_PREFIX: Joi.string().trim().default('api'),
   CORS_ORIGINS: Joi.string().trim().required(),
 

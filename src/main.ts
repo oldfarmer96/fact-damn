@@ -6,6 +6,7 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import compression from 'compression';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
@@ -13,12 +14,11 @@ import favicon from 'serve-favicon';
 import { join } from 'path';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger: ['debug', 'error', 'warn', 'log', 'fatal', 'verbose'],
   });
 
-  const expressApp = app.getHttpAdapter().getInstance();
-  expressApp.set('trust proxy', 1);
+  app.set('trust proxy', 1);
 
   const logger = new Logger('bootstrap');
   const configService = app.get(ConfigService);
@@ -30,8 +30,8 @@ async function bootstrap() {
     compression(),
     helmet(),
     rateLimit({
-      windowMs: 10 * 60 * 1000,
-      limit: 200,
+      windowMs: configService.getOrThrow<number>('RATE_LIMIT_WINDOW_MS'),
+      limit: configService.getOrThrow<number>('RATE_LIMIT_MAX'),
       handler: (_, res) => {
         res.status(429).json({
           statusCode: 429,
@@ -80,4 +80,4 @@ async function bootstrap() {
   );
 }
 
-bootstrap();
+void bootstrap();

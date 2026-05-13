@@ -16,9 +16,6 @@ export class SetupSystemService {
   ) {}
 
   async getSystemStatus() {
-    const resultQryRaw = await this.prismaService.$queryRaw`SELECT 1`;
-    console.log('Resultado de bd: ', resultQryRaw);
-
     const checks = await Promise.allSettled([
       this.prismaService.$queryRaw`SELECT 1`,
       this.redisService.ping(),

@@ -48,9 +48,11 @@
 - When creating new Nest artifacts, use Nest CLI instead of manual file scaffolding.
 - Examples:
   - Module: `nest g mo modules/<module-name>`
-  - Controller: `nest g co modules/<module-name>/controllers/<name>`
-  - Service: `nest g s modules/<module-name>/services/<name>`
+  - Controller: `nest g co modules/<module-name>/<name> --flat`
+  - Service: `nest g s modules/<module-name>/<name> --flat`
 - Apply the same rule to other artifacts (guards, interceptors, pipes, etc.): generate with `nest g ...` first, then edit.
+- Keep module, controller, and service files at the module root level by default (avoid nested `controllers/` and `services/` folders unless there is a clear need).
+- For integrations, keep `*.module.ts` and `*.service.ts` together at `src/integrations/<integration-name>/`.
 
 ## Near-term architecture direction
 - The planned target structure is `src/modules/*` for business modules and dedicated integration/database/common layers.

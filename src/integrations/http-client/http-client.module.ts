@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { AxiosService } from './axios/axios.service';
+import { AxiosService } from './axios.service';
 
 @Module({
   providers: [AxiosService],

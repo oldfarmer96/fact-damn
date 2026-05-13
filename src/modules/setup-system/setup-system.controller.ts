@@ -1,21 +1,21 @@
 import { Controller, Get } from '@nestjs/common';
-import { SetupSystemService } from '../../services/setup-system/setup-system.service';
+import { SetupSystemService } from './setup-system.service';
 
-@Controller()
+@Controller('system')
 export class SetupSystemController {
   constructor(private readonly setupSystemService: SetupSystemService) {}
 
-  @Get('api/setup/status')
+  @Get('status')
   getSetupStatus() {
     return this.setupSystemService.getSystemStatus();
   }
 
-  @Get('api/system/info')
+  @Get('info')
   getSystemInfo() {
     return this.setupSystemService.getSystemInfo();
   }
 
-  @Get('api/ping')
+  @Get('ping')
   ping() {
     return this.setupSystemService.ping();
   }

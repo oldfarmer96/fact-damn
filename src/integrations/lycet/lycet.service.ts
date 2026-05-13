@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { AxiosService } from '../../http-client/axios/axios.service';
+import { AxiosService } from '../http-client/axios.service';
 
 @Injectable()
-export class LycetClientService {
+export class LycetService {
   private readonly baseUrl: string;
 
   constructor(
@@ -16,6 +16,6 @@ export class LycetClientService {
   }
 
   async ping() {
-    return this.axiosService.get(`${this.baseUrl}/health`);
+    return this.axiosService.get(`${this.baseUrl}`);
   }
 }

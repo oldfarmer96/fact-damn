@@ -1,10 +1,11 @@
-import { Module } from '@nestjs/common';
-import { LycetClientService } from './lycet-client/lycet-client.service';
+import { Global, Module } from '@nestjs/common';
 import { HttpClientModule } from '../http-client/http-client.module';
+import { LycetService } from './lycet.service';
 
+@Global()
 @Module({
   imports: [HttpClientModule],
-  providers: [LycetClientService],
-  exports: [LycetClientService],
+  providers: [LycetService],
+  exports: [LycetService],
 })
 export class LycetModule {}

@@ -1,9 +1,9 @@
+import { PrismaService } from '@/database/prisma/prisma.service';
+import { LycetService } from '@/integrations/lycet/lycet.service';
+import { RedisService } from '@/integrations/redis/redis.service';
+import { MinioService } from '@/integrations/storage/minio.service';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../../../../database/prisma/prisma.service';
-import { RedisService } from '../../../../integrations/redis/redis/redis.service';
-import { MinioService } from '../../../../integrations/storage/minio/minio.service';
-import { LycetClientService } from '../../../../integrations/lycet/lycet-client/lycet-client.service';
 
 @Injectable()
 export class SetupSystemService {
@@ -12,15 +12,18 @@ export class SetupSystemService {
     private readonly prismaService: PrismaService,
     private readonly redisService: RedisService,
     private readonly minioService: MinioService,
-    private readonly lycetClientService: LycetClientService,
+    private readonly lycetService: LycetService,
   ) {}
 
   async getSystemStatus() {
+    const resultQryRaw = await this.prismaService.$queryRaw`SELECT 1`;
+    console.log('Resultado de bd: ', resultQryRaw);
+
     const checks = await Promise.allSettled([
       this.prismaService.$queryRaw`SELECT 1`,
       this.redisService.ping(),
       this.minioService.ping(),
-      this.lycetClientService.ping(),
+      this.lycetService.ping(),
     ]);
 
     return {

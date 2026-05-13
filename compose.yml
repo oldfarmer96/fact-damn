@@ -1,4 +1,26 @@
 services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: postgres
+    restart: unless-stopped
+
+    ports:
+      - "5432:5432" # PostgreSQL
+
+    environment:
+      POSTGRES_USER: xzc_user
+      POSTGRES_PASSWORD: xzc_password
+      POSTGRES_DB: xzc_fact
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xzc_user -d xzc_fact"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
   minio:
     image: minio/minio:latest
     container_name: minio
@@ -43,5 +65,6 @@ services:
       retries: 3
 
 volumes:
+  postgres_data:
   minio_data:
   redis_data:

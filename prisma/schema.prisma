@@ -1,0 +1,746 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  LOCKED
+}
+
+enum CompanyStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+enum EnvironmentMode {
+  BETA
+  PRODUCTION
+}
+
+enum CurrencyCode {
+  PEN
+  USD
+  EUR
+}
+
+enum DocumentKind {
+  INVOICE
+  RECEIPT
+  CREDIT_NOTE
+  DEBIT_NOTE
+  DISPATCH_GUIDE
+  DAILY_SUMMARY
+  VOIDED_COMMUNICATION
+  RETENTION
+  PERCEPTION
+  SALES_NOTE
+  QUOTATION
+}
+
+enum InternalDocumentStatus {
+  DRAFT
+  READY
+  PENDING_SEND
+  SENT
+  ACCEPTED
+  OBSERVED
+  REJECTED
+  CANCELLED
+  VOIDED
+  ERROR
+}
+
+enum SunatStatus {
+  NOT_SENT
+  PENDING
+  ACCEPTED
+  OBSERVED
+  REJECTED
+  ERROR
+}
+
+enum AffectedTaxType {
+  IGV
+  ISC
+  ICBPER
+  IVAP
+  OTHER
+}
+
+enum ItemType {
+  PRODUCT
+  SERVICE
+}
+
+enum CustomerType {
+  PERSON
+  COMPANY
+}
+
+enum PaymentMethodType {
+  CASH
+  CREDIT
+  TRANSFER
+  CARD
+  DIGITAL_WALLET
+  OTHER
+}
+
+enum SubmissionChannel {
+  SUNAT
+  OSE
+}
+
+enum SubmissionStatus {
+  CREATED
+  SENT
+  ACCEPTED
+  OBSERVED
+  REJECTED
+  ERROR
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  SUCCESS
+  FAILED
+  CANCELLED
+}
+
+enum WebhookStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum DeliveryStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum QuoteStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+  CONVERTED
+}
+
+enum SalesNoteStatus {
+  DRAFT
+  ISSUED
+  CONVERTED
+  CANCELLED
+}
+
+model Tenant {
+  id        String        @id @default(uuid()) @db.Uuid
+  code      String        @unique @db.VarChar(50)
+  name      String        @db.VarChar(200)
+  status    CompanyStatus @default(ACTIVE)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  users     User[]
+  companies Company[]
+  roles     Role[]
+  apiKeys   ApiKey[]
+  auditLogs AuditLog[]
+}
+
+model User {
+  id           String     @id @default(uuid()) @db.Uuid
+  tenantId     String     @db.Uuid
+  email        String     @db.VarChar(191)
+  passwordHash String     @db.VarChar(255)
+  fullName     String     @db.VarChar(200)
+  status       UserStatus @default(ACTIVE)
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userRoles   UserRole[]
+  createdDocs ElectronicDocument[] @relation("DocCreatedBy")
+  updatedDocs ElectronicDocument[] @relation("DocUpdatedBy")
+
+  @@unique([tenantId, email])
+  @@index([tenantId, status])
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  tenantId    String   @db.Uuid
+  name        String   @db.VarChar(80)
+  description String?  @db.VarChar(255)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  userRoles UserRole[]
+  rolePerms RolePermission[]
+
+  @@unique([tenantId, name])
+}
+
+model Permission {
+  id          String  @id @default(uuid()) @db.Uuid
+  code        String  @unique @db.VarChar(120)
+  description String? @db.VarChar(255)
+
+  rolePerms RolePermission[]
+}
+
+model UserRole {
+  userId     String   @db.Uuid
+  roleId     String   @db.Uuid
+  assignedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+}
+
+model RolePermission {
+  roleId       String @db.Uuid
+  permissionId String @db.Uuid
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model ApiKey {
+  id         String    @id @default(uuid()) @db.Uuid
+  tenantId   String    @db.Uuid
+  name       String    @db.VarChar(120)
+  keyHash    String    @db.VarChar(255)
+  isActive   Boolean   @default(true)
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+  expiresAt  DateTime?
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, name])
+  @@index([tenantId, isActive])
+}
+
+model Company {
+  id              String          @id @default(uuid()) @db.Uuid
+  tenantId        String          @db.Uuid
+  ruc             String          @db.VarChar(11)
+  legalName       String          @db.VarChar(255)
+  tradeName       String?         @db.VarChar(255)
+  fiscalAddress   String          @db.VarChar(255)
+  ubigeo          String          @db.VarChar(6)
+  district        String?         @db.VarChar(120)
+  province        String?         @db.VarChar(120)
+  department      String?         @db.VarChar(120)
+  email           String?         @db.VarChar(191)
+  phone           String?         @db.VarChar(30)
+  website         String?         @db.VarChar(191)
+  status          CompanyStatus   @default(ACTIVE)
+  environmentMode EnvironmentMode @default(BETA)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  tenant         Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  branches       Branch[]
+  credentials    CompanyCredential?
+  customers      Customer[]
+  products       Product[]
+  documents      ElectronicDocument[]
+  correlatives   Correlative[]
+  quotations     Quotation[]
+  salesNotes     SalesNote[]
+  webhooks       Webhook[]
+  storageObjects StorageObject[]
+  backgroundJobs BackgroundJob[]
+
+  @@unique([tenantId, ruc])
+  @@index([tenantId, status])
+}
+
+model CompanyCredential {
+  id                   String   @id @default(uuid()) @db.Uuid
+  companyId            String   @unique @db.Uuid
+  solUser              String   @db.VarChar(80)
+  solPasswordEncrypted String   @db.VarChar(255)
+  certificateObjectKey String   @db.VarChar(255)
+  certificatePassEnc   String   @db.VarChar(255)
+  clientId             String?  @db.VarChar(120)
+  clientSecretEnc      String?  @db.VarChar(255)
+  feUrl                String?  @db.VarChar(255)
+  reUrl                String?  @db.VarChar(255)
+  guiaUrl              String?  @db.VarChar(255)
+  authUrl              String?  @db.VarChar(255)
+  apiUrl               String?  @db.VarChar(255)
+  updatedAt            DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+}
+
+model Branch {
+  id         String   @id @default(uuid()) @db.Uuid
+  companyId  String   @db.Uuid
+  code       String   @db.VarChar(10)
+  name       String   @db.VarChar(150)
+  address    String   @db.VarChar(255)
+  ubigeo     String   @db.VarChar(6)
+  district   String?  @db.VarChar(120)
+  province   String?  @db.VarChar(120)
+  department String?  @db.VarChar(120)
+  isMain     Boolean  @default(false)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  company      Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  correlatives Correlative[]
+  documents    ElectronicDocument[]
+  quotations   Quotation[]
+  salesNotes   SalesNote[]
+
+  @@unique([companyId, code])
+  @@index([companyId, isActive])
+}
+
+model Correlative {
+  id            String       @id @default(uuid()) @db.Uuid
+  companyId     String       @db.Uuid
+  branchId      String       @db.Uuid
+  documentKind  DocumentKind
+  serie         String       @db.VarChar(10)
+  currentNumber Int          @default(0)
+  padding       Int          @default(8)
+  isActive      Boolean      @default(true)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  branch  Branch  @relation(fields: [branchId], references: [id], onDelete: Cascade)
+
+  @@unique([branchId, documentKind, serie])
+  @@index([companyId, documentKind])
+}
+
+model Customer {
+  id             String       @id @default(uuid()) @db.Uuid
+  companyId      String       @db.Uuid
+  customerType   CustomerType
+  documentType   String       @db.VarChar(2)
+  documentNumber String       @db.VarChar(20)
+  legalName      String       @db.VarChar(255)
+  tradeName      String?      @db.VarChar(255)
+  address        String?      @db.VarChar(255)
+  ubigeo         String?      @db.VarChar(6)
+  email          String?      @db.VarChar(191)
+  phone          String?      @db.VarChar(30)
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  company    Company              @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  documents  ElectronicDocument[]
+  quotations Quotation[]
+  salesNotes SalesNote[]
+
+  @@unique([companyId, documentType, documentNumber])
+  @@index([companyId, isActive])
+}
+
+model Product {
+  id                 String       @id @default(uuid()) @db.Uuid
+  companyId          String       @db.Uuid
+  sku                String       @db.VarChar(50)
+  internalCode       String?      @db.VarChar(50)
+  itemType           ItemType
+  description        String       @db.VarChar(255)
+  unitCode           String       @db.VarChar(4)
+  currency           CurrencyCode @default(PEN)
+  unitValue          Decimal      @db.Decimal(14, 6)
+  unitPrice          Decimal      @db.Decimal(14, 6)
+  affectationIgvType String       @db.VarChar(2)
+  igvPercent         Decimal      @default(18.00) @db.Decimal(5, 2)
+  iscPercent         Decimal?     @db.Decimal(5, 2)
+  icbperAmount       Decimal?     @db.Decimal(10, 2)
+  isActive           Boolean      @default(true)
+  metadata           Json?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  company        Company                  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  documentItems  ElectronicDocumentItem[]
+  quoteItems     QuotationItem[]
+  salesNoteItems SalesNoteItem[]
+
+  @@unique([companyId, sku])
+  @@index([companyId, isActive])
+}
+
+model ElectronicDocument {
+  id                String                 @id @default(uuid()) @db.Uuid
+  companyId         String                 @db.Uuid
+  branchId          String                 @db.Uuid
+  customerId        String?                @db.Uuid
+  createdById       String?                @db.Uuid
+  updatedById       String?                @db.Uuid
+  kind              DocumentKind
+  status            InternalDocumentStatus @default(DRAFT)
+  sunatStatus       SunatStatus            @default(NOT_SENT)
+  operationType     String?                @db.VarChar(4)
+  documentTypeCode  String                 @db.VarChar(2)
+  serie             String                 @db.VarChar(10)
+  correlativo       String                 @db.VarChar(20)
+  issueDate         DateTime
+  dueDate           DateTime?
+  currency          CurrencyCode           @default(PEN)
+  exchangeRate      Decimal?               @db.Decimal(14, 6)
+  mtoOperGravadas   Decimal                @default(0) @db.Decimal(14, 2)
+  mtoOperExoneradas Decimal                @default(0) @db.Decimal(14, 2)
+  mtoOperInafectas  Decimal                @default(0) @db.Decimal(14, 2)
+  mtoOperGratuitas  Decimal                @default(0) @db.Decimal(14, 2)
+  mtoIgv            Decimal                @default(0) @db.Decimal(14, 2)
+  mtoIsc            Decimal                @default(0) @db.Decimal(14, 2)
+  mtoIcbper         Decimal                @default(0) @db.Decimal(14, 2)
+  totalImpuestos    Decimal                @default(0) @db.Decimal(14, 2)
+  valorVenta        Decimal                @default(0) @db.Decimal(14, 2)
+  subTotal          Decimal                @default(0) @db.Decimal(14, 2)
+  total             Decimal                @default(0) @db.Decimal(14, 2)
+  observations      String?                @db.Text
+  note              String?                @db.Text
+  sunatTicket       String?                @db.VarChar(120)
+  sunatCode         String?                @db.VarChar(20)
+  sunatMessage      String?                @db.Text
+  hash              String?                @db.VarChar(255)
+  qrValue           String?                @db.Text
+  xmlObjectKey      String?                @db.VarChar(255)
+  pdfObjectKey      String?                @db.VarChar(255)
+  cdrObjectKey      String?                @db.VarChar(255)
+  payloadSnapshot   Json?
+  createdAt         DateTime               @default(now())
+  updatedAt         DateTime               @updatedAt
+
+  company     Company                       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  branch      Branch                        @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  customer    Customer?                     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  createdBy   User?                         @relation("DocCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  updatedBy   User?                         @relation("DocUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  items       ElectronicDocumentItem[]
+  taxes       ElectronicDocumentTax[]
+  references  ElectronicDocumentReference[]
+  submissions SunatSubmission[]
+  artifacts   StorageObject[]
+  payments    Payment[]
+
+  @@unique([companyId, documentTypeCode, serie, correlativo])
+  @@index([companyId, kind, status])
+  @@index([companyId, sunatStatus, issueDate])
+  @@index([branchId, issueDate])
+}
+
+model ElectronicDocumentItem {
+  id                 String  @id @default(uuid()) @db.Uuid
+  documentId         String  @db.Uuid
+  productId          String? @db.Uuid
+  lineNumber         Int
+  sku                String? @db.VarChar(50)
+  description        String  @db.VarChar(255)
+  unitCode           String  @db.VarChar(4)
+  quantity           Decimal @db.Decimal(14, 6)
+  unitValue          Decimal @db.Decimal(14, 6)
+  unitPrice          Decimal @db.Decimal(14, 6)
+  discountAmount     Decimal @default(0) @db.Decimal(14, 2)
+  taxAffectationCode String  @db.VarChar(2)
+  taxBase            Decimal @default(0) @db.Decimal(14, 2)
+  igvAmount          Decimal @default(0) @db.Decimal(14, 2)
+  iscAmount          Decimal @default(0) @db.Decimal(14, 2)
+  icbperAmount       Decimal @default(0) @db.Decimal(14, 2)
+  totalTaxes         Decimal @default(0) @db.Decimal(14, 2)
+  totalValue         Decimal @default(0) @db.Decimal(14, 2)
+  totalAmount        Decimal @default(0) @db.Decimal(14, 2)
+  metadata           Json?
+
+  document ElectronicDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  product  Product?           @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@unique([documentId, lineNumber])
+  @@index([productId])
+}
+
+model ElectronicDocumentTax {
+  id         String          @id @default(uuid()) @db.Uuid
+  documentId String          @db.Uuid
+  taxType    AffectedTaxType
+  code       String          @db.VarChar(10)
+  baseAmount Decimal         @db.Decimal(14, 2)
+  percent    Decimal?        @db.Decimal(8, 4)
+  amount     Decimal         @db.Decimal(14, 2)
+
+  document ElectronicDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, taxType])
+}
+
+model ElectronicDocumentReference {
+  id             String  @id @default(uuid()) @db.Uuid
+  documentId     String  @db.Uuid
+  refTypeCode    String  @db.VarChar(2)
+  refDocTypeCode String? @db.VarChar(2)
+  refSerie       String? @db.VarChar(10)
+  refCorrelativo String? @db.VarChar(20)
+  description    String? @db.VarChar(255)
+
+  document ElectronicDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, refTypeCode])
+}
+
+model SunatSubmission {
+  id             String            @id @default(uuid()) @db.Uuid
+  documentId     String            @db.Uuid
+  channel        SubmissionChannel
+  status         SubmissionStatus  @default(CREATED)
+  requestId      String?           @db.VarChar(120)
+  ticket         String?           @db.VarChar(120)
+  cdrCode        String?           @db.VarChar(20)
+  cdrDescription String?           @db.Text
+  errorCode      String?           @db.VarChar(40)
+  errorMessage   String?           @db.Text
+  rawRequest     Json?
+  rawResponse    Json?
+  retries        Int               @default(0)
+  submittedAt    DateTime?
+  resolvedAt     DateTime?
+  createdAt      DateTime          @default(now())
+
+  document ElectronicDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId, status])
+  @@index([ticket])
+}
+
+model StorageObject {
+  id             String   @id @default(uuid()) @db.Uuid
+  companyId      String?  @db.Uuid
+  documentId     String?  @db.Uuid
+  bucket         String   @db.VarChar(120)
+  objectKey      String   @db.VarChar(255)
+  fileName       String   @db.VarChar(255)
+  mimeType       String   @db.VarChar(120)
+  sizeBytes      BigInt
+  checksumSha256 String?  @db.VarChar(128)
+  tag            String?  @db.VarChar(40)
+  metadata       Json?
+  createdAt      DateTime @default(now())
+
+  company  Company?            @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  document ElectronicDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@unique([bucket, objectKey])
+  @@index([companyId, tag])
+  @@index([documentId])
+}
+
+model Quotation {
+  id             String       @id @default(uuid()) @db.Uuid
+  companyId      String       @db.Uuid
+  branchId       String       @db.Uuid
+  customerId     String?      @db.Uuid
+  status         QuoteStatus  @default(DRAFT)
+  serie          String       @db.VarChar(10)
+  correlativo    String       @db.VarChar(20)
+  issueDate      DateTime
+  validUntil     DateTime?
+  currency       CurrencyCode @default(PEN)
+  subtotal       Decimal      @default(0) @db.Decimal(14, 2)
+  taxTotal       Decimal      @default(0) @db.Decimal(14, 2)
+  grandTotal     Decimal      @default(0) @db.Decimal(14, 2)
+  notes          String?      @db.Text
+  convertedDocId String?      @db.Uuid
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  company  Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  branch   Branch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  customer Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items    QuotationItem[]
+
+  @@unique([companyId, serie, correlativo])
+  @@index([companyId, status, issueDate])
+}
+
+model QuotationItem {
+  id             String  @id @default(uuid()) @db.Uuid
+  quotationId    String  @db.Uuid
+  productId      String? @db.Uuid
+  lineNumber     Int
+  description    String  @db.VarChar(255)
+  quantity       Decimal @db.Decimal(14, 6)
+  unitPrice      Decimal @db.Decimal(14, 6)
+  discountAmount Decimal @default(0) @db.Decimal(14, 2)
+  totalAmount    Decimal @db.Decimal(14, 2)
+
+  quotation Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  product   Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@unique([quotationId, lineNumber])
+}
+
+model SalesNote {
+  id             String          @id @default(uuid()) @db.Uuid
+  companyId      String          @db.Uuid
+  branchId       String          @db.Uuid
+  customerId     String?         @db.Uuid
+  status         SalesNoteStatus @default(DRAFT)
+  serie          String          @db.VarChar(10)
+  correlativo    String          @db.VarChar(20)
+  issueDate      DateTime
+  currency       CurrencyCode    @default(PEN)
+  subtotal       Decimal         @default(0) @db.Decimal(14, 2)
+  total          Decimal         @default(0) @db.Decimal(14, 2)
+  notes          String?         @db.Text
+  convertedDocId String?         @db.Uuid
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  company  Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  branch   Branch          @relation(fields: [branchId], references: [id], onDelete: Cascade)
+  customer Customer?       @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items    SalesNoteItem[]
+
+  @@unique([companyId, serie, correlativo])
+  @@index([companyId, status, issueDate])
+}
+
+model SalesNoteItem {
+  id             String  @id @default(uuid()) @db.Uuid
+  salesNoteId    String  @db.Uuid
+  productId      String? @db.Uuid
+  lineNumber     Int
+  description    String  @db.VarChar(255)
+  quantity       Decimal @db.Decimal(14, 6)
+  unitPrice      Decimal @db.Decimal(14, 6)
+  discountAmount Decimal @default(0) @db.Decimal(14, 2)
+  totalAmount    Decimal @db.Decimal(14, 2)
+
+  salesNote SalesNote @relation(fields: [salesNoteId], references: [id], onDelete: Cascade)
+  product   Product?  @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@unique([salesNoteId, lineNumber])
+}
+
+model Payment {
+  id         String            @id @default(uuid()) @db.Uuid
+  documentId String            @db.Uuid
+  methodType PaymentMethodType
+  methodCode String?           @db.VarChar(10)
+  currency   CurrencyCode      @default(PEN)
+  amount     Decimal           @db.Decimal(14, 2)
+  paidAt     DateTime?
+  reference  String?           @db.VarChar(120)
+  metadata   Json?
+  createdAt  DateTime          @default(now())
+
+  document ElectronicDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
+
+model Webhook {
+  id              String        @id @default(uuid()) @db.Uuid
+  companyId       String        @db.Uuid
+  name            String        @db.VarChar(120)
+  targetUrl       String        @db.VarChar(500)
+  secretEncrypted String        @db.VarChar(255)
+  status          WebhookStatus @default(ACTIVE)
+  eventFilters    Json?
+  headers         Json?
+  timeoutMs       Int           @default(15000)
+  maxRetries      Int           @default(5)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  company    Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  deliveries WebhookDelivery[]
+
+  @@unique([companyId, name])
+  @@index([companyId, status])
+}
+
+model WebhookDelivery {
+  id             String         @id @default(uuid()) @db.Uuid
+  webhookId      String         @db.Uuid
+  eventName      String         @db.VarChar(120)
+  eventId        String         @db.VarChar(120)
+  status         DeliveryStatus @default(PENDING)
+  requestPayload Json
+  responseCode   Int?
+  responseBody   String?
+  attempts       Int            @default(0)
+  nextRetryAt    DateTime?
+  deliveredAt    DateTime?
+  createdAt      DateTime       @default(now())
+
+  webhook Webhook @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+
+  @@index([webhookId, status])
+  @@index([eventId])
+}
+
+model BackgroundJob {
+  id           String    @id @default(uuid()) @db.Uuid
+  companyId    String?   @db.Uuid
+  type         String    @db.VarChar(120)
+  status       JobStatus @default(PENDING)
+  payload      Json?
+  result       Json?
+  errorMessage String?
+  retries      Int       @default(0)
+  runAt        DateTime?
+  startedAt    DateTime?
+  finishedAt   DateTime?
+  createdAt    DateTime  @default(now())
+
+  company Company? @relation(fields: [companyId], references: [id], onDelete: SetNull)
+
+  @@index([status, runAt])
+  @@index([companyId, type])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  tenantId   String   @db.Uuid
+  userId     String?  @db.Uuid
+  action     String   @db.VarChar(120)
+  entity     String   @db.VarChar(80)
+  entityId   String?  @db.Uuid
+  ipAddress  String?  @db.VarChar(64)
+  userAgent  String?  @db.VarChar(300)
+  beforeData Json?
+  afterData  Json?
+  createdAt  DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([entity, entityId])
+}

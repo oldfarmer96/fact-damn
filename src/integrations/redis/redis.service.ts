@@ -51,4 +51,16 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   async del(key: string) {
     return this.redis.del(key);
   }
+
+  async sAdd(key: string, member: string) {
+    return this.redis.sadd(key, member);
+  }
+
+  async sRem(key: string, member: string) {
+    return this.redis.srem(key, member);
+  }
+
+  async sMembers(key: string) {
+    return this.redis.smembers(key);
+  }
 }

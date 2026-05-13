@@ -10,6 +10,7 @@ import { StorageModule } from './integrations/storage/storage.module';
 import { HttpClientModule } from './integrations/http-client/http-client.module';
 import { LycetModule } from './integrations/lycet/lycet.module';
 import { SetupSystemModule } from './modules/setup-system/setup-system.module';
+import { AuthModule } from './modules/auth/auth.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { SetupSystemModule } from './modules/setup-system/setup-system.module';
     HttpClientModule,
     LycetModule,
     SetupSystemModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

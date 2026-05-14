@@ -13,6 +13,8 @@ import { SetupSystemModule } from './modules/setup-system/setup-system.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { CompaniesModule } from './modules/companies/companies.module';
+import { BranchesModule } from './modules/branches/branches.module';
+import { CorrelativesModule } from './modules/correlatives/correlatives.module';
 
 @Module({
   imports: [
@@ -31,6 +33,8 @@ import { CompaniesModule } from './modules/companies/companies.module';
     AuthModule,
     UsersModule,
     CompaniesModule,
+    BranchesModule,
+    CorrelativesModule,
   ],
   controllers: [AppController],
   providers: [AppService],

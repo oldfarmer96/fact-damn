@@ -11,6 +11,7 @@ import { HttpClientModule } from './integrations/http-client/http-client.module'
 import { LycetModule } from './integrations/lycet/lycet.module';
 import { SetupSystemModule } from './modules/setup-system/setup-system.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { UsersModule } from './modules/users/users.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { AuthModule } from './modules/auth/auth.module';
     LycetModule,
     SetupSystemModule,
     AuthModule,
+    UsersModule,
   ],
   controllers: [AppController],
   providers: [AppService],

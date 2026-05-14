@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule as NestConfigModule } from '@nestjs/config';
 import { envSchema } from './config/env.config';
 import configuration from './config/configuration';
 import { PrismaModule } from './database/prisma/prisma.module';
@@ -15,10 +15,14 @@ import { UsersModule } from './modules/users/users.module';
 import { CompaniesModule } from './modules/companies/companies.module';
 import { BranchesModule } from './modules/branches/branches.module';
 import { CorrelativesModule } from './modules/correlatives/correlatives.module';
+import { CustomersModule } from './modules/customers/customers.module';
+import { UbigeosModule } from './modules/ubigeos/ubigeos.module';
+import { ConfigModule as ApiConfigModule } from './modules/config/config.module';
+import { PdfModule } from './modules/pdf/pdf.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
+    NestConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
       load: [configuration],
@@ -35,6 +39,10 @@ import { CorrelativesModule } from './modules/correlatives/correlatives.module';
     CompaniesModule,
     BranchesModule,
     CorrelativesModule,
+    CustomersModule,
+    UbigeosModule,
+    ApiConfigModule,
+    PdfModule,
   ],
   controllers: [AppController],
   providers: [AppService],

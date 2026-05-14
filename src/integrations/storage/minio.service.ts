@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   Logger,
   OnModuleInit,
@@ -6,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Client } from 'minio';
+import { Readable } from 'stream';
 
 @Injectable()
 export class MinioService implements OnModuleInit {
@@ -44,5 +46,59 @@ export class MinioService implements OnModuleInit {
     } catch {
       throw new ServiceUnavailableException('MinIO no disponible');
     }
+  }
+
+  async uploadObject(
+    objectKey: string,
+    buffer: Buffer,
+    mimeType: string,
+    metadata?: Record<string, string>,
+  ) {
+    if (!buffer.length) {
+      throw new BadRequestException('Archivo vacío');
+    }
+
+    await this.client.putObject(
+      this.bucketName,
+      objectKey,
+      buffer,
+      buffer.length,
+      {
+        'Content-Type': mimeType,
+        ...(metadata || {}),
+      },
+    );
+
+    return {
+      bucket: this.bucketName,
+      objectKey,
+      size: buffer.length,
+      mimeType,
+    };
+  }
+
+  async getObjectBuffer(objectKey: string) {
+    const stream = await this.client.getObject(this.bucketName, objectKey);
+    return this.streamToBuffer(stream);
+  }
+
+  async removeObject(objectKey: string) {
+    await this.client.removeObject(this.bucketName, objectKey);
+  }
+
+  getBucketName() {
+    return this.bucketName;
+  }
+
+  private async streamToBuffer(stream: Readable) {
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) {
+      chunks.push(
+        Buffer.isBuffer(chunk)
+          ? chunk
+          : Buffer.from(chunk as Uint8Array | string),
+      );
+    }
+    return Buffer.concat(chunks);
   }
 }

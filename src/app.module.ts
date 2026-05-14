@@ -19,6 +19,7 @@ import { CustomersModule } from './modules/customers/customers.module';
 import { UbigeosModule } from './modules/ubigeos/ubigeos.module';
 import { ConfigModule as ApiConfigModule } from './modules/config/config.module';
 import { PdfModule } from './modules/pdf/pdf.module';
+import { LycetGatewayModule } from './modules/lycet-gateway/lycet-gateway.module';
 
 @Module({
   imports: [
@@ -43,6 +44,7 @@ import { PdfModule } from './modules/pdf/pdf.module';
     UbigeosModule,
     ApiConfigModule,
     PdfModule,
+    LycetGatewayModule,
   ],
   controllers: [AppController],
   providers: [AppService],

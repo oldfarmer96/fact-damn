@@ -31,6 +31,8 @@ export const envSchema = Joi.object({
 
   LYCET_BASE_URL: Joi.string().uri().required(),
   LYCET_TIMEOUT_MS: Joi.number().integer().min(1000).default(20000),
+  LYCET_RETRY_MAX: Joi.number().integer().min(0).max(5).default(2),
+  LYCET_RETRY_DELAY_MS: Joi.number().integer().min(50).default(300),
   LYCET_API_KEY: Joi.string().allow('').default(''),
   APP_ENCRYPTION_KEY: Joi.string().min(16).required(),
 

@@ -253,8 +253,6 @@ export class LycetService {
     const url = this.withToken(`${this.apiV1Url}/${path}`);
 
     try {
-      console.log(url);
-
       const data = await this.axiosService.post<Record<string, unknown>>(
         url,
         payload,
@@ -350,6 +348,7 @@ export class LycetService {
           success: false,
           message,
           detail: `Lycet respondió ${status}`,
+          upstream: this.safeUpstream(error.response?.data),
         });
       }
 
@@ -369,6 +368,7 @@ export class LycetService {
         success: false,
         message,
         detail: error.message,
+        upstream: this.safeUpstream(error.response?.data),
       });
     }
 
@@ -377,5 +377,19 @@ export class LycetService {
       message,
       detail: 'Error desconocido en integración Lycet',
     });
+  }
+
+  private safeUpstream(data: unknown): unknown {
+    if (data === null || data === undefined) return null;
+    if (typeof data === 'string') return data;
+    if (typeof data === 'number' || typeof data === 'boolean') return data;
+
+    try {
+      const serialized = JSON.stringify(data);
+      if (!serialized) return null;
+      return JSON.parse(serialized) as unknown;
+    } catch {
+      return '[upstream-unserializable]';
+    }
   }
 }

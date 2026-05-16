@@ -198,6 +198,20 @@ export class LycetService {
     return this.postJson('note/send', payload, 'lycet.note.send', options);
   }
 
+  async generateNotePdf(
+    payload: Record<string, unknown>,
+    options?: LycetRequestOptions,
+  ) {
+    return this.postBinary('note/pdf', payload, 'lycet.note.pdf', options);
+  }
+
+  async generateNoteXml(
+    payload: Record<string, unknown>,
+    options?: LycetRequestOptions,
+  ) {
+    return this.postBinary('note/xml', payload, 'lycet.note.xml', options);
+  }
+
   async getSummaryStatus(
     query: LycetSummaryStatusQuery,
     options?: LycetRequestOptions,
@@ -253,6 +267,9 @@ export class LycetService {
     const url = this.withToken(`${this.apiV1Url}/${path}`);
 
     try {
+      console.log('URL -> ', url);
+      console.log('payload -> ', payload);
+
       const data = await this.axiosService.post<Record<string, unknown>>(
         url,
         payload,

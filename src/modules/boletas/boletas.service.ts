@@ -270,6 +270,8 @@ export class BoletasService {
 
     const payload = {
       tipoDoc: '03',
+      ublVersion: '2.1',
+      tipoOperacion: '0101',
       serie: row.serie,
       correlativo: row.correlativo,
       fechaEmision: this.formatDateForLycet(row.issueDate),
@@ -855,6 +857,8 @@ export class BoletasService {
   ) {
     return {
       tipoDoc: '03',
+      ublVersion: '2.1',
+      tipoOperacion: '0101',
       serie: row.serie,
       correlativo: row.correlativo,
       fechaEmision: this.formatDateForLycet(row.issueDate),

@@ -21,6 +21,8 @@ import { ConfigModule as ApiConfigModule } from './modules/config/config.module'
 import { PdfModule } from './modules/pdf/pdf.module';
 import { LycetGatewayModule } from './modules/lycet-gateway/lycet-gateway.module';
 import { BoletasModule } from './modules/boletas/boletas.module';
+import { FacturasModule } from './modules/facturas/facturas.module';
+import { NotasModule } from './modules/notas/notas.module';
 
 @Module({
   imports: [
@@ -47,6 +49,8 @@ import { BoletasModule } from './modules/boletas/boletas.module';
     PdfModule,
     LycetGatewayModule,
     BoletasModule,
+    FacturasModule,
+    NotasModule,
   ],
   controllers: [AppController],
   providers: [AppService],
